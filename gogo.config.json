@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "source_roots": [
+    "voltra_estragon",
+    "examples/profile"
+  ]
+}

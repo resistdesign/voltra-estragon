@@ -1,0 +1,13 @@
+extends RefCounted
+## Optional convenient application scope. Pass it to features/components as needed.
+const State = preload("ApplicationState.gd")
+const Services = preload("../Services.gd")
+const Navigation = preload("Navigation.gd")
+
+var state: State = State.new()
+var services: Services
+var navigation: Navigation
+
+func _init(owner: Node, initial_path: String = "/") -> void:
+	services = Services.new(owner)
+	navigation = Navigation.new(initial_path)

@@ -1,0 +1,41 @@
+extends Node2D
+
+const Element = preload("res://addons/estragon/runtime/composition/element.gd")
+const Entry = preload("res://addons/estragon/runtime/node/estragon_2d.gd")
+const VBox = preload("res://addons/estragon/runtime/node/vbox.gd")
+const Text = preload("res://addons/estragon/runtime/node/text.gd")
+const Button = preload("res://addons/estragon/runtime/node/button.gd")
+const Application = preload("res://voltra_estragon/generated/Application.gd")
+const Loader = preload("res://voltra_estragon/generated/ApplicationStateLoader.gd")
+const ServiceConfig = preload("res://voltra_estragon/ServiceConfig.gd")
+
+var app: Application
+@bindable var profile: Loader
+var view_calls: int = 0
+
+func _ready() -> void:
+	app = Application.new(self)
+	var port: int = int(OS.get_environment("VOLTRA_TEST_PORT"))
+	if port == 0:
+		port = 18765
+	var api = app.services.register(&"api", ServiceConfig.new("127.0.0.1", "/api", "http", port))
+	profile = Loader.new(app.state.get_value(&"profile"), api, "/profile", {"manual": true})
+
+func refresh_profile() -> void:
+	if profile != null:
+		await profile.make_request()
+
+func clear_profile() -> void:
+	if profile != null:
+		profile.set_value(null)
+
+func build_view() -> Element:
+	view_calls += 1
+	var label: String = "No profile loaded"
+	var status_text: String = "idle"
+	if profile != null:
+		var data: Variant = profile.value
+		status_text = profile.status
+		if data is Dictionary:
+			label = str(data.get("name", "Unnamed"))
+	return <Entry width="640px" height="360px"><VBox width="100%" height="100%" gap="12px" padding="24px"><Text text="VOLTRA / ESTRAGON" /><Text name="ObservedProfile" text={label} /><Text name="ObservedStatus" text={status_text} /><Button text="Load profile" pressed={self.refresh_profile} /><Button text="Clear locally" pressed={self.clear_profile} /></VBox></Entry>

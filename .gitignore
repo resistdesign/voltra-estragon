@@ -1,0 +1,7 @@
+.godot/
+node_modules/
+addons/estragon/
+**/generated/
+__pycache__/
+*.log
+.DS_Store
