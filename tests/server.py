@@ -16,9 +16,12 @@ class Handler(BaseHTTPRequestHandler):
         if route == "fail":
             self.reply(422, {"message": "Invalid item"})
         elif route == "invalid":
+            body = b'{"broken":'
             self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(b"not-json")
+            self.wfile.write(body)
         elif route == "empty":
             self.send_response(204)
             self.end_headers()

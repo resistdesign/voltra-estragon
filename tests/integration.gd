@@ -43,7 +43,11 @@ func _run() -> void:
 	var result: Dictionary = await api.make_request("/get")
 	check(result.get("status") == "success" and result.get("value", {}).get("method") == "GET", "generic GET")
 	result = await api.make_remote_procedure_call("/echo", ["abc", {"x": 2}])
-	check(result.get("status") == "success" and result.get("value", {}).get("args") == ["abc", {"x": 2}], "RPC positional JSON array")
+	var echoed: Variant = result.get("value")
+	var echoed_args: Array = echoed.get("args", []) if echoed is Dictionary else []
+	check(result.get("status") == "success" and echoed_args.size() == 2 and echoed_args[0] == "abc" and echoed_args[1] is Dictionary and echoed_args[1].get("x") == 2.0, "RPC positional JSON array")
+	if echoed_args.size() != 2:
+		print("RPC diagnostic: ", result)
 	config.authorization = "fixture-token"
 	result = await api.make_remote_procedure_call("echo")
 	check(result.get("status") == "error" and result.get("error", {}).get("kind") == "configuration", "reject insecure bearer by default")
@@ -57,6 +61,8 @@ func _run() -> void:
 	check(result.get("status") == "error" and result.get("status_code") == 422, "structured HTTP failure")
 	result = await api.make_remote_procedure_call("invalid")
 	check(result.get("status") == "error" and result.get("error", {}).get("kind") == "decode", "invalid JSON")
+	if result.get("status") != "error" or result.get("error", {}).get("kind") != "decode":
+		print("Malformed response diagnostic: ", result)
 	result = await api.make_remote_procedure_call("empty")
 	check(result.get("status") == "success" and result.get("value") == null, "empty response")
 	var loader = Loader.new(state, api, "slow", {"manual": true})
