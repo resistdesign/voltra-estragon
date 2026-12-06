@@ -28,6 +28,20 @@ jobs:
             version: 4.7.stable.official.5b4e0cb0f
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Pin registry packaging CLI
+        run: npm install --global npm@11.21.2
+      - name: Pack and verify immutable distribution payloads
+        run: |
+          python3 tools/package.py "$RUNNER_TEMP/voltra-pack"
+          git tag v0.0.0-beta.999999
+          python3 tools/package.py "$RUNNER_TEMP/voltra-tag-pack" --tag v0.0.0-beta.999999
+          git tag -d v0.0.0-beta.999999
       - name: Install authenticated Godot binary
         env:
           ENGINE_URL: ${{ matrix.url }}
@@ -51,6 +65,8 @@ jobs:
           test -f addons/estragon/editor/build_service.gd
       - name: Native compiler and HTTP integration
         run: bash tests/run.sh
+      - name: Test fresh Yarn and standalone ZIP consumers
+        run: bash tests/package-consumer.sh "$RUNNER_TEMP/voltra-pack" "$RUNNER_TEMP/voltra-tag-pack" "$RUNNER_TEMP/voltra-consumers"
       - name: Preserve diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -60,4 +76,7 @@ jobs:
             build.log
             integration.log
             fixture.log
+            ${{ runner.temp }}/voltra-consumers/*/*.log
+            ${{ runner.temp }}/voltra-pack/package-manifest.json
+            ${{ runner.temp }}/voltra-tag-pack/package-manifest.json
           if-no-files-found: ignore

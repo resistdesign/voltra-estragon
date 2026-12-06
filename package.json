@@ -1,0 +1,40 @@
+{
+  "name": "@resistdesign/voltra-estragon",
+  "version": "0.0.0-dev",
+  "description": "Native Voltra application state, RPC and service tooling for Estragon and Godot",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/resistdesign/voltra-estragon.git"
+  },
+  "homepage": "https://github.com/resistdesign/voltra-estragon#readme",
+  "bugs": {
+    "url": "https://github.com/resistdesign/voltra-estragon/issues"
+  },
+  "keywords": [
+    "godot",
+    "estragon",
+    "gogo",
+    "gdscript",
+    "voltra",
+    "rpc",
+    "state"
+  ],
+  "bin": {
+    "voltra-estragon-install": "bin/install.cjs"
+  },
+  "files": [
+    "voltra_estragon/",
+    "bin/install.cjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

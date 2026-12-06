@@ -1,0 +1,32 @@
+name: Attach standalone Godot ZIP
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: addon-zip-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+jobs:
+  attach:
+    if: github.repository == 'resistdesign/voltra-estragon' && github.event.release.prerelease == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.2
+      - name: Pack reviewed published tag
+        run: python3 tools/package.py "$RUNNER_TEMP/voltra-zip" --mode release
+      - name: Attach exact ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/attach-release.py "$RUNNER_TEMP/voltra-zip"

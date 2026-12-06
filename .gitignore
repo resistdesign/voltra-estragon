@@ -5,3 +5,4 @@ addons/estragon/
 __pycache__/
 *.log
 .DS_Store
+*.gd.uid

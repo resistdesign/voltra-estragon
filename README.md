@@ -23,11 +23,22 @@ No webview, JavaScript runtime, custom rendering engine, polling or mandatory au
 Target: Godot 4.x with Estragon. Development/CI pins Estragon **v0.1.0-beta.61**, and targets the same official Linux 4.0.4 and 4.7 engine versions as Estragon.
 
 1. Install [Estragon](https://github.com/papercraftgames/Estragon/releases/tag/v0.1.0-beta.61) using its standalone addon ZIP (extract into your project). Enable `res://addons/estragon/editor/plugin.cfg`. The toolkit itself can also work with a direct Yarn Estragon installation; use your actual installed paths in your own GGX views.
-2. Copy the entire `voltra_estragon/` directory from this repository into your Godot project's root. Keep native and Gogo files together.
+2. Install Voltra for Estragon using either distribution below (after the first release), or copy `voltra_estragon/` from a source checkout. Keep native and Gogo files together.
 3. If your project uses `gogo.config.json`, append `"voltra_estragon"` to its `source_roots`; otherwise normal Estragon discovery finds it. Don't put the Gogo sources inside `node_modules`, `vendor` or `generated`, which the compiler excludes. The Estragon build service generates the files under `voltra_estragon/generated/` when you build/Play.
 4. Preload the generated Gogo scripts and the native GDScript services. Create state and loaders once, outside render functions.
 
-No registry package is published yet. Copy installation is intentional: Gogo source roots must be visible to the consumer's compiler.
+**Yarn distribution** (from the Godot project root, with a node_modules-based Yarn installation):
+
+```bash
+yarn add --exact --ignore-scripts @resistdesign/voltra-estragon@beta
+yarn voltra-estragon-install
+```
+
+The explicit installer copies only verified toolkit sources from the npm package into `voltra_estragon/`, because Gogo excludes `node_modules` from source discovery. It does not modify project configuration, run lifecycle scripts, or overwrite unmanaged/modified sources. Close Godot before upgrading: upgrade the dependency with Yarn, then run `yarn voltra-estragon-install --update`. A previous managed installation is retained in a hidden backup; existing script UID sidecars are preserved when available. Add `"voltra_estragon"` to configured source roots yourself.
+
+**Godot-only distribution:** download the versioned `voltra-estragon-<version>.zip` and SHA-256 checksum from [GitHub Releases](https://github.com/resistdesign/voltra-estragon/releases). Verify the checksum, then extract into a fresh project root (or back up and remove the old toolkit folder first). The ZIP contains only the toolkit directory; no Node runtime is required. For source checkouts, copy the source directory manually.
+
+See [release policy and owner setup](docs/RELEASING.md). The registry and ZIP installation commands require a published release.
 
 ## Quick start
 
