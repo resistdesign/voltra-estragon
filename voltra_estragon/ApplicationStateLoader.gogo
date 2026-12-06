@@ -1,0 +1,124 @@
+extends RefCounted
+## Remote state controller; uses Estragon's bindable snapshot, not a second scheduler.
+
+const Cell = preload("ApplicationStateValue.gd")
+const Service = preload("../Service.gd")
+const Ticket = preload("../RequestTicket.gd")
+const Result = preload("../RequestResult.gd")
+signal completed(result: Dictionary)
+
+var state: Cell
+var _service: Service
+var _path: String
+var _args: Array = []
+var _manual: bool = false
+var _reset_on_error: bool = false
+var _cancel_previous: bool = false
+var _disposed: bool = false
+var _sequence: int = 0
+var _pending: Dictionary = {}
+@bindable var _request_state: Dictionary = {"status": "idle", "error": null}
+
+var value: Variant:
+	get:
+		return state.value
+	set(next):
+		state.set_value(next)
+var modified: bool:
+	get:
+		return state.modified
+	set(next):
+		state.set_modified(next)
+var status: String:
+	get:
+		return _request_state["status"]
+var loading: bool:
+	get:
+		return _request_state["status"] == "loading"
+var latest_error: Variant:
+	get:
+		return _request_state["error"]
+
+func _init(cell: Cell, service: Service, path: String, options: Dictionary = {}) -> void:
+	state = cell
+	_service = service
+	_path = path
+	_args = options.get("args", []).duplicate(true)
+	_manual = options.get("manual", false)
+	_reset_on_error = options.get("reset_on_error", false)
+	_cancel_previous = options.get("cancel_pending_on_new_request", false)
+	if not _manual:
+		_auto_load.call_deferred(_sequence)
+
+func set_value(next: Variant) -> void:
+	state.set_value(next)
+
+func set_modified(next: bool) -> void:
+	state.set_modified(next)
+
+func set_args(args: Array, reload: bool = true) -> void:
+	_args = args.duplicate(true)
+	if reload:
+		invalidate()
+
+func invalidate() -> void:
+	if not _disposed and not _manual:
+		_auto_load.call_deferred(_sequence)
+
+func _auto_load(expected: int) -> void:
+	if not _disposed and not _manual and _sequence == expected:
+		await make_request()
+
+func make_remote_procedure_call(args: Variant = null) -> Dictionary:
+	return await make_request(args)
+
+func make_request(args: Variant = null) -> Dictionary:
+	var outcome: Dictionary = Result.cancelled()
+	if not _disposed:
+		_sequence += 1
+		var sequence: int = _sequence
+		if _cancel_previous:
+			_cancel_tickets()
+		if sequence == _sequence and not _disposed:
+			_request_state = {"status": "loading", "error": null}
+		if sequence == _sequence and not _disposed:
+			var actual_args: Variant = _args if args == null else args
+			if actual_args is Array:
+				var ticket: Ticket = _service.start_remote_procedure_call(_path, actual_args)
+				if sequence != _sequence or _disposed:
+					ticket.cancel()
+				else:
+					_pending[sequence] = ticket
+					outcome = await ticket.wait()
+					_pending.erase(sequence)
+			else:
+				outcome = Result.failure("configuration", "RPC arguments must be an Array.")
+		if sequence == _sequence and not _disposed:
+			if outcome["status"] == "success":
+				state.publish(outcome["value"])
+			elif outcome["status"] == "error" and _reset_on_error:
+				state.reset()
+			if sequence == _sequence and not _disposed:
+				_request_state = {"status": outcome["status"], "error": outcome["error"]}
+				if sequence == _sequence and not _disposed and outcome["status"] != "cancelled":
+					completed.emit(outcome)
+		else:
+			outcome = Result.cancelled()
+	return outcome
+
+func _cancel_tickets() -> void:
+	var pending: Array = _pending.values()
+	_pending.clear()
+	for ticket in pending:
+		ticket.cancel()
+
+func cancel_pending_request() -> void:
+	_sequence += 1
+	var sequence: int = _sequence
+	_cancel_tickets()
+	if sequence == _sequence:
+		_request_state = {"status": "cancelled", "error": null}
+
+func dispose() -> void:
+	_disposed = true
+	cancel_pending_request()

@@ -1,0 +1,48 @@
+extends RefCounted
+## A shared observable cell. One snapshot commits the value and dirty flag atomically.
+
+signal changed
+signal value_changed(previous: Variant, value: Variant)
+signal modified_changed(previous: bool, value: bool)
+@bindable var _snapshot: Dictionary = {"value": null, "modified": false}
+
+var value: Variant:
+	get:
+		return _snapshot["value"]
+	set(next):
+		set_value(next)
+var modified: bool:
+	get:
+		return _snapshot["modified"]
+	set(next):
+		set_modified(next)
+
+func _init(initial: Variant = null) -> void:
+	_snapshot = {"value": initial, "modified": false}
+	_snapshot_changed.connect(_on_snapshot_changed)
+
+func set_value(next: Variant) -> void:
+	_commit(next, true)
+
+func update(transform: Callable) -> void:
+	set_value(transform.call(value))
+
+func set_modified(next: bool) -> void:
+	_commit(value, next)
+
+func publish(next: Variant) -> void:
+	_commit(next, false)
+
+func reset() -> void:
+	publish(null)
+
+func _commit(next: Variant, dirty: bool) -> void:
+	if not is_same(value, next) or modified != dirty:
+		_snapshot = {"value": next, "modified": dirty}
+
+func _on_snapshot_changed(previous: Dictionary, next: Dictionary) -> void:
+	if not is_same(previous["value"], next["value"]):
+		value_changed.emit(previous["value"], next["value"])
+	if previous["modified"] != next["modified"]:
+		modified_changed.emit(previous["modified"], next["modified"])
+	changed.emit()

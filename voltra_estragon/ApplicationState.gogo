@@ -1,0 +1,23 @@
+extends RefCounted
+## Explicitly scoped registry; no mandatory singleton or global mutable state.
+
+const Cell = preload("ApplicationStateValue.gd")
+var _cells: Dictionary = {}
+
+func get_value(identifier: Variant, initial: Variant = null) -> Cell:
+	if not _cells.has(identifier):
+		_cells[identifier] = Cell.new(initial)
+	return _cells[identifier]
+
+func has_value(identifier: Variant) -> bool:
+	return _cells.has(identifier)
+
+func reset(identifier: Variant) -> void:
+	if _cells.has(identifier):
+		var cell: Cell = _cells[identifier]
+		cell.reset()
+
+func clear() -> void:
+	# Preserve cell identity for mounted consumers.
+	for cell in _cells.values():
+		cell.reset()

@@ -1,0 +1,64 @@
+extends RefCounted
+## In-memory, event-driven navigation state for desktop, game and mobile views.
+@bindable var path: String = "/"
+var _history: Array[String] = ["/"]
+var _index: int = 0
+@bindable var can_go_back: bool = false
+@bindable var can_go_forward: bool = false
+
+func _init(initial_path: String = "/") -> void:
+	path = normalize(initial_path)
+	_history = [path]
+
+static func normalize(input: String) -> String:
+	var raw: String = input.get_slice("?", 0)
+	var query: String = input.substr(raw.length())
+	var parts: PackedStringArray = PackedStringArray()
+	for part in raw.split("/", false):
+		if part == "..":
+			if not parts.is_empty():
+				parts.remove_at(parts.size() - 1)
+		elif part != ".":
+			parts.append(part)
+	return "/" + "/".join(parts) + query
+
+func push(next: String) -> void:
+	var target: String = normalize(next)
+	if target != path:
+		_history.resize(_index + 1)
+		_history.append(target)
+		_index = _history.size() - 1
+		_sync()
+
+func replace(next: String) -> void:
+	_history[_index] = normalize(next)
+	_sync()
+
+func back() -> void:
+	if _index > 0:
+		_index -= 1
+		_sync()
+
+func forward() -> void:
+	if _index < _history.size() - 1:
+		_index += 1
+		_sync()
+
+func _sync() -> void:
+	can_go_back = _index > 0
+	can_go_forward = _index < _history.size() - 1
+	path = _history[_index]
+
+static func match_path(pattern: String, current: String, exact: bool = true) -> Dictionary:
+	var expected: PackedStringArray = normalize(pattern).get_slice("?", 0).split("/", false)
+	var actual: PackedStringArray = normalize(current).get_slice("?", 0).split("/", false)
+	var matched: bool = actual.size() >= expected.size() and (not exact or actual.size() == expected.size())
+	var params: Dictionary = {}
+	if matched:
+		for i in range(expected.size()):
+			var segment: String = expected[i]
+			if segment.begins_with(":") and segment.length() > 1:
+				params[segment.substr(1)] = actual[i].uri_decode()
+			elif segment != actual[i]:
+				matched = false
+	return {"matched": matched, "params": params if matched else {}}
